@@ -732,6 +732,107 @@ public function findByUtilisateur(Utilisateur $utilisateur): array
   Avec <code>setParameter()</code>, la valeur n'est jamais interprétée comme du SQL : le moteur reçoit la structure de la requête et la valeur séparément. Une valeur comme <code>' OR 1=1 --</code> reste juste du texte, elle ne s'exécute pas.
 </div>
 
+<h3>Accès aux données NoSQL — MongoDB (statistiques de navigation)</h3>
+<p>J'utilise Doctrine ODM (Object Document Mapper) pour stocker les événements de navigation dans MongoDB. Le document <code>NavigationStat</code> enregistre la page visitée, le produit consulté, l'heure et le rôle de l'utilisateur. Le schéma est intentionnellement flexible : pas de migrations, les documents peuvent évoluer sans ALTER TABLE.</p>
+
+<pre>// src/Document/NavigationStat.php — document MongoDB
+namespace App\Document;
+
+use Doctrine\ODM\MongoDB\Mapping\Annotations as ODM;
+
+#[ODM\Document(collection: 'navigation_stats')]
+class NavigationStat
+{
+    #[ODM\Id]
+    private ?string $id = null;
+
+    #[ODM\Field(type: 'string')]
+    private string $page;             // ex. "catalogue", "produit", "accueil"
+
+    #[ODM\Field(type: 'int', nullable: true)]
+    private ?int $produitId = null;   // null si la page n'est pas un produit
+
+    #[ODM\Field(type: 'string', nullable: true)]
+    private ?string $role = null;     // rôle de l'utilisateur (ou null si visiteur)
+
+    #[ODM\Field(type: 'date')]
+    private \DateTimeImmutable $visitedAt;
+
+    public function __construct(string $page, ?int $produitId, ?string $role)
+    {
+        $this->page       = $page;
+        $this->produitId  = $produitId;
+        $this->role       = $role;
+        $this->visitedAt  = new \DateTimeImmutable();
+    }
+
+    // Getters...
+    public function getId(): ?string { return $this->id; }
+    public function getPage(): string { return $this->page; }
+    public function getVisitedAt(): \DateTimeImmutable { return $this->visitedAt; }
+}</pre>
+
+<pre>// src/Service/NavigationStatService.php — enregistrement et récupération
+namespace App\Service;
+
+use App\Document\NavigationStat;
+use Doctrine\ODM\MongoDB\DocumentManager;
+
+class NavigationStatService
+{
+    public function __construct(private DocumentManager $dm) {}
+
+    /** Enregistre une visite de page dans MongoDB */
+    public function record(string $page, ?int $produitId = null, ?string $role = null): void
+    {
+        $stat = new NavigationStat($page, $produitId, $role);
+        $this->dm->persist($stat);
+        $this->dm->flush();     // INSERT dans MongoDB → un document JSON
+    }
+
+    /** Retourne le nombre de visites par page (pour le dashboard admin) */
+    public function getStatsByPage(): array
+    {
+        return $this->dm->createAggregationBuilder(NavigationStat::class)
+            ->group()
+                ->field('id')->expression('$page')
+                ->field('total')->sum(1)
+            ->sort('total', -1)
+            ->execute()
+            ->toArray();
+        // Résultat : [["id" => "catalogue", "total" => 42], ...]
+    }
+
+    /** Retourne les 10 produits les plus consultés */
+    public function getTopProduits(int $limit = 10): array
+    {
+        return $this->dm->createAggregationBuilder(NavigationStat::class)
+            ->match()->field('produitId')->notEqual(null)
+            ->group()
+                ->field('id')->expression('$produitId')
+                ->field('vues')->sum(1)
+            ->sort('vues', -1)
+            ->limit($limit)
+            ->execute()
+            ->toArray();
+    }
+}</pre>
+
+<pre>// src/Controller/Admin/StatsController.php — appel du service
+#[Route('/admin/stats', name: 'admin_stats')]
+#[IsGranted('ROLE_ADMIN')]
+public function stats(NavigationStatService $navStats): Response
+{
+    return $this->render('admin/stats.html.twig', [
+        'statsByPage'  => $navStats->getStatsByPage(),
+        'topProduits'  => $navStats->getTopProduits(10),
+    ]);
+}</pre>
+
+<div class="info">
+  Le service est injecté automatiquement par Symfony grâce à l'autowiring — il suffit de déclarer le type <code>NavigationStatService</code> en paramètre du controller. Doctrine ODM utilise un <code>DocumentManager</code> distinct du <code>EntityManager</code> de Doctrine ORM : les deux coexistent dans la config Symfony, chacun configuré dans <code>config/packages/doctrine_mongodb.yaml</code> et <code>config/packages/doctrine.yaml</code>.
+</div>
+
 <!-- ═══ C08 ══════════════════════════════════════════════════════════════ -->
 <div class="saut"></div>
 <h2>C08 — Mise en place de l'environnement conteneurisé Docker</h2>
