@@ -804,6 +804,50 @@ volumes:
   <tr><td>mongo</td><td>mongo:7</td><td>27018</td><td>Base documentaire pour les statistiques</td></tr>
 </table>
 
+<h3>Déploiement en ligne — hébergeur VPS</h3>
+<p>En complément de l'environnement Docker local, j'ai documenté les étapes nécessaires pour déployer Vite &amp; Gourmand sur un VPS (Virtual Private Server) chez un hébergeur tel qu'OVH ou Infomaniak. Cette approche reflète un déploiement réaliste en conditions de production.</p>
+
+<p><strong>Prérequis côté serveur :</strong> Ubuntu 22.04 LTS, Docker et Docker Compose installés, Nginx comme reverse proxy, certificat SSL Let's Encrypt via Certbot.</p>
+
+<table>
+  <tr><th>Étape</th><th>Commande / action</th></tr>
+  <tr><td>1. Se connecter au VPS</td><td><code>ssh user@mon-serveur.example.com</code></td></tr>
+  <tr><td>2. Cloner le dépôt</td><td><code>git clone https://github.com/AzErNateSSB/ECF_Vite-Gourmand.git</code></td></tr>
+  <tr><td>3. Créer le fichier d'environnement prod</td><td>Copier <code>.env</code> → <code>.env.local</code>, passer <code>APP_ENV=prod</code>, saisir les vrais identifiants BDD</td></tr>
+  <tr><td>4. Générer les assets Webpack</td><td><code>docker compose exec php npm run build</code></td></tr>
+  <tr><td>5. Démarrer les conteneurs en prod</td><td><code>docker compose -f compose.yaml -f compose.prod.yaml up -d --build</code></td></tr>
+  <tr><td>6. Exécuter les migrations</td><td><code>docker compose exec php php bin/console doctrine:migrations:migrate --no-interaction</code></td></tr>
+  <tr><td>7. Vider le cache Symfony</td><td><code>docker compose exec php php bin/console cache:clear</code></td></tr>
+  <tr><td>8. Configurer Nginx + SSL</td><td>Créer un vhost Nginx pointant vers le port 8081, puis <code>certbot --nginx -d vitegourmand.example.com</code></td></tr>
+</table>
+
+<pre># /etc/nginx/sites-available/vitegourmand — extrait de la config reverse proxy
+server {
+    listen 80;
+    server_name vitegourmand.example.com;
+    return 301 https://$host$request_uri;   # redirection HTTP → HTTPS
+}
+
+server {
+    listen 443 ssl;
+    server_name vitegourmand.example.com;
+
+    ssl_certificate     /etc/letsencrypt/live/vitegourmand.example.com/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/vitegourmand.example.com/privkey.pem;
+
+    location / {
+        proxy_pass         http://127.0.0.1:8081;   # redirige vers le conteneur PHP
+        proxy_set_header   Host             $host;
+        proxy_set_header   X-Real-IP        $remote_addr;
+        proxy_set_header   X-Forwarded-For  $proxy_add_x_forwarded_for;
+        proxy_set_header   X-Forwarded-Proto https;
+    }
+}</pre>
+
+<div class="info">
+  <strong>Variables sensibles :</strong> les mots de passe MySQL, la clé secrète Symfony (<code>APP_SECRET</code>) et l'URI MongoDB ne figurent jamais dans le dépôt Git — ils sont définis dans <code>.env.local</code> sur le serveur, qui est listé dans <code>.gitignore</code>.
+</div>
+
 <h3>Procédure de déploiement local</h3>
 <table>
   <tr><th>Étape</th><th>Commande</th></tr>
