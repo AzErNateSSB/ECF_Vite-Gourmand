@@ -34,7 +34,9 @@ body {
   .saut { page-break-before: always; }
   pre, table, figure { page-break-inside: avoid; }
   a { color: inherit; text-decoration: none; }
-  @page { size: A4; margin: 18mm 15mm 18mm 20mm; }
+  @page { size: A4; margin: 18mm 15mm 22mm 20mm; }
+  @page { @bottom-center { content: counter(page); font-family: 'Segoe UI', Arial, sans-serif; font-size: 9pt; color: #9ca3af; } }
+  body { counter-reset: page 1; }
 }
 
 /* ── COUVERTURE ───────────────────────────────────────────────────────── */
@@ -812,6 +814,22 @@ volumes:
   <tr><td>5. Charger les fixtures</td><td><code>docker compose exec php php bin/console doctrine:fixtures:load</code></td></tr>
   <tr><td>6. Ouvrir l'application</td><td><a href="http://localhost:8081">http://localhost:8081</a></td></tr>
 </table>
+
+<!-- ══════════════════════════════════════════════════════════════════════
+     REMERCIEMENTS
+══════════════════════════════════════════════════════════════════════ -->
+<div class="saut"></div>
+<div class="section-part">Remerciements</div>
+
+<p>Je tiens à remercier chaleureusement toutes les personnes qui ont contribué à la réalisation de ce projet et à ma formation en développement web.</p>
+
+<p>Merci à l'équipe pédagogique de <strong>Studi</strong> pour l'encadrement et les ressources de qualité mises à disposition tout au long de la formation, ainsi qu'aux correcteurs pour le temps consacré à l'évaluation de ce dossier.</p>
+
+<p>Merci à ma famille et à mes proches pour leur soutien constant pendant cette période de formation intensive.</p>
+
+<p>Merci enfin à la communauté open source — Symfony, Doctrine, Bootstrap, Docker — dont les projets m'ont permis de construire une application complète et de qualité professionnelle.</p>
+
+<p style="margin-top:2rem;font-style:italic;color:var(--gris);">Victor POUILLON — Décembre 2026</p>
 
 <div class="pied">Victor POUILLON — Dossier Projet Vite &amp; Gourmand — DWWM RNCP 37674 — 2026</div>
 
