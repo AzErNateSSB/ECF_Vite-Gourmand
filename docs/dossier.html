@@ -540,8 +540,160 @@ ul.appendChild(li);</pre>
 <h2>C05 — Modélisation de la base de données</h2>
 <span class="comp">Compétence C05 — Mettre en place une base de données relationnelle</span>
 
+<h3>Diagramme de classes — les 11 entités</h3>
+<p>La base fait 11 tables. La table <code>commande</code> est le centre du modèle : elle relie l'utilisateur, le menu choisi et les suivis de statut. Les relations N,N (<code>menu↔plat</code>, <code>plat↔allergene</code>, <code>menu↔regime</code>) passent par des tables de liaison Doctrine (<code>ManyToMany</code>).</p>
+
+<figure>
+<svg viewBox="0 0 860 560" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Diagramme de classes — 11 entités Doctrine ORM" style="width:100%;height:auto;font-family:'Segoe UI',Arial,sans-serif;font-size:11px;">
+  <defs>
+    <marker id="arr" markerWidth="8" markerHeight="8" refX="7" refY="3" orient="auto">
+      <path d="M0,0 L0,6 L8,3 z" fill="#800020"/>
+    </marker>
+    <marker id="arrd" markerWidth="8" markerHeight="8" refX="7" refY="3" orient="auto">
+      <path d="M0,0 L0,6 L8,3 z" fill="#6b7280"/>
+    </marker>
+  </defs>
+
+  <!-- utilisateur -->
+  <rect x="10" y="200" width="140" height="80" rx="4" fill="#fff5f7" stroke="#800020" stroke-width="1.5"/>
+  <rect x="10" y="200" width="140" height="20" rx="4" fill="#800020"/>
+  <text x="80" y="214" text-anchor="middle" fill="white" font-weight="700" font-size="11">Utilisateur</text>
+  <text x="18" y="232" fill="#1a1a1a">id, email, password</text>
+  <text x="18" y="246" fill="#1a1a1a">nom, prenom, telephone</text>
+  <text x="18" y="260" fill="#1a1a1a">adresse, actif</text>
+  <text x="18" y="274" fill="#6b7280" font-style="italic">→ role (ManyToOne)</text>
+
+  <!-- role -->
+  <rect x="10" y="320" width="140" height="58" rx="4" fill="#fff5f7" stroke="#800020" stroke-width="1.5"/>
+  <rect x="10" y="320" width="140" height="20" rx="4" fill="#800020"/>
+  <text x="80" y="334" text-anchor="middle" fill="white" font-weight="700" font-size="11">Role</text>
+  <text x="18" y="352" fill="#1a1a1a">id, libelle</text>
+  <text x="18" y="366" fill="#6b7280" font-style="italic">ROLE_USER … ROLE_ADMIN</text>
+
+  <!-- commande -->
+  <rect x="200" y="180" width="150" height="100" rx="4" fill="#fff5f7" stroke="#800020" stroke-width="2"/>
+  <rect x="200" y="180" width="150" height="20" rx="4" fill="#800020"/>
+  <text x="275" y="194" text-anchor="middle" fill="white" font-weight="700" font-size="11">Commande ★</text>
+  <text x="208" y="212" fill="#1a1a1a">id, dateCommande</text>
+  <text x="208" y="226" fill="#1a1a1a">statut, prixTotal</text>
+  <text x="208" y="240" fill="#6b7280" font-style="italic">→ utilisateur (ManyToOne)</text>
+  <text x="208" y="254" fill="#6b7280" font-style="italic">→ menu (ManyToOne)</text>
+  <text x="208" y="268" fill="#6b7280" font-style="italic">↔ suiviCommande (1,N)</text>
+
+  <!-- suivi_commande -->
+  <rect x="200" y="320" width="150" height="72" rx="4" fill="#fff5f7" stroke="#800020" stroke-width="1.5"/>
+  <rect x="200" y="320" width="150" height="20" rx="4" fill="#800020"/>
+  <text x="275" y="334" text-anchor="middle" fill="white" font-weight="700" font-size="11">SuiviCommande</text>
+  <text x="208" y="352" fill="#1a1a1a">id, statut, dateChangement</text>
+  <text x="208" y="366" fill="#6b7280" font-style="italic">→ commande (ManyToOne)</text>
+  <text x="208" y="380" fill="#6b7280" font-style="italic">→ employe (ManyToOne)</text>
+
+  <!-- avis -->
+  <rect x="200" y="430" width="150" height="72" rx="4" fill="#fff5f7" stroke="#800020" stroke-width="1.5"/>
+  <rect x="200" y="430" width="150" height="20" rx="4" fill="#800020"/>
+  <text x="275" y="444" text-anchor="middle" fill="white" font-weight="700" font-size="11">Avis</text>
+  <text x="208" y="462" fill="#1a1a1a">id, note, commentaire</text>
+  <text x="208" y="476" fill="#6b7280" font-style="italic">→ commande (OneToOne)</text>
+  <text x="208" y="490" fill="#6b7280" font-style="italic">→ utilisateur (ManyToOne)</text>
+
+  <!-- menu -->
+  <rect x="410" y="150" width="150" height="100" rx="4" fill="#fff5f7" stroke="#800020" stroke-width="1.5"/>
+  <rect x="410" y="150" width="150" height="20" rx="4" fill="#800020"/>
+  <text x="485" y="164" text-anchor="middle" fill="white" font-weight="700" font-size="11">Menu</text>
+  <text x="418" y="182" fill="#1a1a1a">id, nom, description</text>
+  <text x="418" y="196" fill="#1a1a1a">prix, image</text>
+  <text x="418" y="210" fill="#6b7280" font-style="italic">→ theme (ManyToOne)</text>
+  <text x="418" y="224" fill="#6b7280" font-style="italic">↔ plat (ManyToMany)</text>
+  <text x="418" y="238" fill="#6b7280" font-style="italic">↔ regime (ManyToMany)</text>
+
+  <!-- plat -->
+  <rect x="410" y="300" width="150" height="80" rx="4" fill="#fff5f7" stroke="#800020" stroke-width="1.5"/>
+  <rect x="410" y="300" width="150" height="20" rx="4" fill="#800020"/>
+  <text x="485" y="314" text-anchor="middle" fill="white" font-weight="700" font-size="11">Plat</text>
+  <text x="418" y="332" fill="#1a1a1a">id, nom, description</text>
+  <text x="418" y="346" fill="#1a1a1a">prix, image</text>
+  <text x="418" y="360" fill="#6b7280" font-style="italic">↔ allergene (ManyToMany)</text>
+  <text x="418" y="374" fill="#6b7280" font-style="italic">↔ menu (ManyToMany)</text>
+
+  <!-- allergene -->
+  <rect x="620" y="300" width="140" height="58" rx="4" fill="#fff5f7" stroke="#800020" stroke-width="1.5"/>
+  <rect x="620" y="300" width="140" height="20" rx="4" fill="#800020"/>
+  <text x="690" y="314" text-anchor="middle" fill="white" font-weight="700" font-size="11">Allergene</text>
+  <text x="628" y="332" fill="#1a1a1a">id, libelle, icone</text>
+  <text x="628" y="346" fill="#6b7280" font-style="italic">↔ plat (ManyToMany)</text>
+
+  <!-- regime -->
+  <rect x="620" y="150" width="140" height="58" rx="4" fill="#fff5f7" stroke="#800020" stroke-width="1.5"/>
+  <rect x="620" y="150" width="140" height="20" rx="4" fill="#800020"/>
+  <text x="690" y="164" text-anchor="middle" fill="white" font-weight="700" font-size="11">Regime</text>
+  <text x="628" y="182" fill="#1a1a1a">id, libelle</text>
+  <text x="628" y="196" fill="#6b7280" font-style="italic">↔ menu (ManyToMany)</text>
+
+  <!-- theme -->
+  <rect x="620" y="40" width="140" height="58" rx="4" fill="#fff5f7" stroke="#800020" stroke-width="1.5"/>
+  <rect x="620" y="40" width="140" height="20" rx="4" fill="#800020"/>
+  <text x="690" y="54" text-anchor="middle" fill="white" font-weight="700" font-size="11">Theme</text>
+  <text x="628" y="72" fill="#1a1a1a">id, libelle, description</text>
+  <text x="628" y="86" fill="#6b7280" font-style="italic">1,N avec Menu</text>
+
+  <!-- horaire -->
+  <rect x="10" y="40" width="140" height="58" rx="4" fill="#f1f5f9" stroke="#6b7280" stroke-width="1.5"/>
+  <rect x="10" y="40" width="140" height="20" rx="4" fill="#6b7280"/>
+  <text x="80" y="54" text-anchor="middle" fill="white" font-weight="700" font-size="11">Horaire</text>
+  <text x="18" y="72" fill="#1a1a1a">id, jour, heureOuverture</text>
+  <text x="18" y="86" fill="#1a1a1a">heureFermeture</text>
+
+  <!-- contact -->
+  <rect x="10" y="130" width="140" height="58" rx="4" fill="#f1f5f9" stroke="#6b7280" stroke-width="1.5"/>
+  <rect x="10" y="130" width="140" height="20" rx="4" fill="#6b7280"/>
+  <text x="80" y="144" text-anchor="middle" fill="white" font-weight="700" font-size="11">Contact</text>
+  <text x="18" y="162" fill="#1a1a1a">id, nom, email</text>
+  <text x="18" y="176" fill="#1a1a1a">message, dateEnvoi</text>
+
+  <!-- ── Flèches ── -->
+  <!-- utilisateur → commande -->
+  <line x1="150" y1="230" x2="200" y2="230" stroke="#800020" stroke-width="1.5" marker-end="url(#arr)"/>
+  <text x="155" y="225" fill="#800020" font-size="9">1,N</text>
+  <!-- utilisateur → role -->
+  <line x1="80" y1="280" x2="80" y2="320" stroke="#800020" stroke-width="1.5" marker-end="url(#arr)"/>
+  <text x="84" y="308" fill="#800020" font-size="9">N,1</text>
+  <!-- commande → suivi -->
+  <line x1="275" y1="280" x2="275" y2="320" stroke="#800020" stroke-width="1.5" marker-end="url(#arr)"/>
+  <text x="279" y="308" fill="#800020" font-size="9">1,N</text>
+  <!-- commande → avis -->
+  <line x1="275" y1="392" x2="275" y2="430" stroke="#800020" stroke-width="1.5" marker-end="url(#arr)"/>
+  <text x="279" y="420" fill="#800020" font-size="9">1,0..1</text>
+  <!-- commande → menu -->
+  <line x1="350" y1="210" x2="410" y2="210" stroke="#800020" stroke-width="1.5" marker-end="url(#arr)"/>
+  <text x="358" y="205" fill="#800020" font-size="9">N,1</text>
+  <!-- menu → plat (ManyToMany) -->
+  <line x1="485" y1="250" x2="485" y2="300" stroke="#800020" stroke-width="1.5" stroke-dasharray="4,3" marker-end="url(#arr)"/>
+  <text x="489" y="285" fill="#800020" font-size="9">N,N</text>
+  <!-- menu → regime (ManyToMany) -->
+  <line x1="560" y1="185" x2="620" y2="185" stroke="#800020" stroke-width="1.5" stroke-dasharray="4,3" marker-end="url(#arr)"/>
+  <text x="568" y="180" fill="#800020" font-size="9">N,N</text>
+  <!-- menu → theme -->
+  <line x1="560" y1="165" x2="620" y2="90" stroke="#800020" stroke-width="1.5" marker-end="url(#arr)"/>
+  <text x="568" y="130" fill="#800020" font-size="9">N,1</text>
+  <!-- plat → allergene (ManyToMany) -->
+  <line x1="560" y1="340" x2="620" y2="340" stroke="#800020" stroke-width="1.5" stroke-dasharray="4,3" marker-end="url(#arr)"/>
+  <text x="568" y="334" fill="#800020" font-size="9">N,N</text>
+
+  <!-- Légende -->
+  <rect x="10" y="508" width="400" height="40" rx="3" fill="#f8f8f8" stroke="#e5e7eb"/>
+  <line x1="20" y1="522" x2="55" y2="522" stroke="#800020" stroke-width="1.5" marker-end="url(#arr)"/>
+  <text x="60" y="526" fill="#374151" font-size="10">Relation 1,N (ManyToOne)</text>
+  <line x1="175" y1="522" x2="210" y2="522" stroke="#800020" stroke-width="1.5" stroke-dasharray="4,3" marker-end="url(#arr)"/>
+  <text x="215" y="526" fill="#374151" font-size="10">Relation N,N (ManyToMany)</text>
+  <rect x="20" y="533" width="10" height="10" fill="#f1f5f9" stroke="#6b7280"/>
+  <text x="35" y="542" fill="#374151" font-size="10">Entité indépendante (Horaire, Contact)</text>
+  <text x="10" y="554" fill="#6b7280" font-size="9">★ Commande = entité centrale</text>
+</svg>
+<figcaption>Figure — Diagramme de classes des 11 entités Doctrine ORM (relations OneToMany, ManyToOne, ManyToMany)</figcaption>
+</figure>
+
 <h3>Schéma relationnel avec cardinalités</h3>
-<p>La base fait 11 tables. La table <code>commande</code> est un peu le centre du modèle : elle relie l'utilisateur qui commande, le menu choisi, et les suivis de statut. Les relations N,N comme <code>menu↔plat</code> ou <code>plat↔allergène</code> passent par des tables de liaison — c'est ce qui m'a pris le plus de temps à modéliser proprement au départ.</p>
+<p>Récapitulatif des cardinalités entre les tables :</p>
 
 <table>
   <tr><th>Relation</th><th>Cardinalité</th><th>Verbe</th></tr>
